@@ -1,0 +1,56 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "linky",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Zone routes: each go.* hostname already has a proxied DNS record, so the
+  // Worker answers in front of it.
+  "routes": [
+    { "pattern": "go.alphabeti.se/*", "zone_name": "alphabeti.se" },
+    { "pattern": "go.uksdc.space/*", "zone_name": "uksdc.space" },
+    { "pattern": "go.leowilkin.com/*", "zone_name": "leowilkin.com" },
+    { "pattern": "go.epquest.com/*", "zone_name": "epquest.com" },
+    { "pattern": "go.alphabetise.xyz/*", "zone_name": "alphabetise.xyz" },
+    { "pattern": "go.wilkin.xyz/*", "zone_name": "wilkin.xyz" }
+  ],
+
+  // Copies bootstrap / font-awesome / jquery out of node_modules into public/assets.
+  "build": { "command": "node scripts/copy-assets.mjs" },
+
+  // Files in public/ are served before the Worker runs. html_handling is off so a
+  // short link can never be shadowed by an .html file with the same basename.
+  "assets": { "directory": "./public", "html_handling": "none" },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "linky",
+      "database_id": "0731219a-136d-4a21-b7ad-4c73ac7b5ba7",
+      "migrations_dir": "./migrations"
+    }
+  ],
+
+  // Replaces rack-attack. The binding only supports 10s and 60s windows, so the
+  // old 5 minute / 20 second windows are expressed at the nearest equivalent rate.
+  "ratelimits": [
+    { "name": "RL_GENERAL", "namespace_id": "7301", "simple": { "limit": 100, "period": 60 } },
+    { "name": "RL_CREATE", "namespace_id": "7302", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_REDIRECT", "namespace_id": "7303", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_LOGIN", "namespace_id": "7304", "simple": { "limit": 5, "period": 10 } }
+  ],
+
+  // Set with `wrangler secret put <NAME>`; see .dev.vars.example for local dev.
+  "secrets": {
+    "required": [
+      "SESSION_SECRET",
+      "AUTHENTIK_URL",
+      "AUTHENTIK_CLIENT_ID",
+      "AUTHENTIK_CLIENT_SECRET",
+      "ADMIN_SUBS"
+    ]
+  },
+
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+}

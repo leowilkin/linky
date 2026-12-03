@@ -1,0 +1,13 @@
+# Copy to .dev.vars for `wrangler dev`. In production these are Worker secrets
+# (`wrangler secret put <NAME>`).
+
+# Signs the session cookie. Generate with: openssl rand -hex 64
+SESSION_SECRET=change-me
+
+# Authentik OAuth
+AUTHENTIK_URL=https://authentik.example.com
+AUTHENTIK_CLIENT_ID=your_client_id_here
+AUTHENTIK_CLIENT_SECRET=your_client_secret_here
+
+# Comma-separated Authentik user ids (the OAuth "sub" claim) allowed to open /settings
+ADMIN_SUBS=your_authentik_sub_here
