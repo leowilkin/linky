@@ -21,65 +21,82 @@ While I was searching for an open source version of the kinds of intranet URL sh
 
 # Installation
 
+Linky runs as a [Cloudflare Worker](https://developers.cloudflare.com/workers/) with a
+[D1](https://developers.cloudflare.com/d1/) database. Short links are resolved at the edge; there is
+no server or container to look after.
+
 ## Requirements
 
-You will need a postgres database to connect to.
+  * Node.js 22 or newer
+  * A Cloudflare account
+  * An Authentik OAuth2 provider. Add `https://<your-domain>/auth/authentik/callback` as a redirect
+    URI for every domain you serve Linky on.
 
-## Docker / Coolify
-
-### Using Docker Compose:
+## Local development
 
 ```bash
-# Copy the example env file
-cp .env.production.example .env
-
-# Edit .env with your values
-nano .env
-
-# Generate a secret key base
-docker run --rm ruby:3.4.7 ruby -e "require 'securerandom'; puts SecureRandom.hex(64)"
-
-# Start the application
-docker-compose up -d
+npm install
+cp .dev.vars.example .dev.vars   # then edit the values
+npm run db:migrate:local
+npm run dev
 ```
 
-### Required Environment Variables
+`npm test` runs the test suite inside the Workers runtime, and `npm run typecheck` type-checks it.
 
-  * `SECRET_KEY_BASE` - Rails secret key (generate with `rake secret`)
+## Deploying
+
+```bash
+# 1. Create the database and copy the printed database_id into wrangler.jsonc
+npx wrangler d1 create linky
+
+# 2. Create the tables
+npm run db:migrate:remote
+
+# 3. Set each secret (you will be prompted for the value)
+npx wrangler secret put SESSION_SECRET
+npx wrangler secret put AUTHENTIK_URL
+npx wrangler secret put AUTHENTIK_CLIENT_ID
+npx wrangler secret put AUTHENTIK_CLIENT_SECRET
+npx wrangler secret put ADMIN_EMAILS
+
+# 4. Deploy
+npm run deploy
+```
+
+Then attach your domains to the Worker, either in the dashboard (Workers → linky → Settings →
+Domains & Routes) or with a `routes` entry in `wrangler.jsonc`:
+
+```jsonc
+"routes": [{ "pattern": "go.example.com", "custom_domain": true }]
+```
+
+### Secrets
+
+  * `SESSION_SECRET` - Signs the session cookie (generate with `openssl rand -hex 64`)
   * `AUTHENTIK_URL` - Your Authentik instance URL
   * `AUTHENTIK_CLIENT_ID` - OAuth client ID from Authentik
   * `AUTHENTIK_CLIENT_SECRET` - OAuth client secret from Authentik
-  * `ADMIN_EMAILS` - Comma-separated list of admin email addresses
-  * `ALLOWED_HOSTS` - Comma-separated list of allowed domains (for production)
-  * `DB_PASS` - Database password (optional, defaults to 'linky')
+  * `ADMIN_EMAILS` - Comma-separated list of email addresses allowed to open `/settings`
 
-### Optional Environment Variables
+### Rate limits
 
-  * `SENTRY_DSN` - Sentry error tracking DSN (for production monitoring)
-  * `SENTRY_TRACES_SAMPLE_RATE` - Percentage of transactions to track (default: 0.1)
+Requests are rate limited per IP address with the Workers Rate Limiting binding; the limits live
+under `ratelimits` in `wrangler.jsonc`.
 
-### Coolify Deployment
+## Importing from the Rails version
 
-1. Create a new service in Coolify
-2. Point to your Git repository
-3. Set the required environment variables in Coolify
-4. Deploy!
+Earlier versions of this fork were a Rails app backed by Postgres. To bring that data across:
 
-The app will be available on port 3000.
-
-## Setup the Database
-
-You need to create and setup the database on the first run:
-
-```
-rake db:create; rake db:migrate
+```bash
+mkdir -p import
+pg_dump --data-only --column-inserts \
+  --table=links --table=users --table=settings "$DATABASE_URL" > import/dump.sql
+node scripts/pg-dump-to-d1.mjs import/dump.sql > import/d1.sql
+npx wrangler d1 execute linky --remote --file import/d1.sql
 ```
 
-or docker:
-
-```
-docker run -e DB=your_database -e DB_USER=your_user -e DB_PASS=your_pass parabuzzle/linky rake db:create; rake db:migrate
-```
+Link ids are preserved. Everyone will need to log in again, because sessions are signed with a new
+secret.
 
 # Features
 
@@ -97,7 +114,7 @@ Two convenient ways to create short links on the fly:
 
 ### Auto-Generate Random Short Link
 
-Simply prepend your configured domain to any URL to instantly create a random 6-character short link:
+Prepend your configured domain to any URL and confirm to create a random 6-character short link:
 
 ```
 go.wilkin.xyz/https://google.com
