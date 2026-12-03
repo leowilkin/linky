@@ -179,6 +179,16 @@ describe("settings", () => {
     expect((await browser.post("/settings", { domains: "x.example.com" })).status).toBe(403);
   });
 
+  it("does not treat a different account with an admin's email as an admin", async () => {
+    const admin = await loggedIn("admin@example.com");
+    expect((await admin.get("/settings")).status).toBe(200);
+
+    const impostor = new Browser();
+    await impostor.login({ sub: "someone-else", email: "admin@example.com" });
+    expect((await impostor.get("/settings")).status).toBe(403);
+    expect((await impostor.post("/settings", { domains: "x.example.com" })).status).toBe(403);
+  });
+
   it("lets admins manage allowed domains", async () => {
     const browser = await loggedIn("admin@example.com");
     await browser.post("/settings", { domains: "go.example.com\n\n  other.example.com  \n" });

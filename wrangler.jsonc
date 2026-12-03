@@ -48,7 +48,7 @@
       "AUTHENTIK_URL",
       "AUTHENTIK_CLIENT_ID",
       "AUTHENTIK_CLIENT_SECRET",
-      "ADMIN_EMAILS"
+      "ADMIN_SUBS"
     ]
   },
 

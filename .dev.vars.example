@@ -9,5 +9,5 @@ AUTHENTIK_URL=https://authentik.example.com
 AUTHENTIK_CLIENT_ID=your_client_id_here
 AUTHENTIK_CLIENT_SECRET=your_client_secret_here
 
-# Comma-separated email addresses allowed to open /settings
-ADMIN_EMAILS=admin@example.com,another-admin@example.com
+# Comma-separated Authentik user ids (the OAuth "sub" claim) allowed to open /settings
+ADMIN_SUBS=your_authentik_sub_here

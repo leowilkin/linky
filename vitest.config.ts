@@ -14,7 +14,7 @@ export default defineConfig(async () => {
             AUTHENTIK_URL: "https://authentik.test",
             AUTHENTIK_CLIENT_ID: "test-client",
             AUTHENTIK_CLIENT_SECRET: "test-secret",
-            ADMIN_EMAILS: "admin@example.com",
+            ADMIN_SUBS: "sub-admin@example.com",
           },
         },
       }),

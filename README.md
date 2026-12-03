@@ -57,7 +57,7 @@ npx wrangler secret put SESSION_SECRET
 npx wrangler secret put AUTHENTIK_URL
 npx wrangler secret put AUTHENTIK_CLIENT_ID
 npx wrangler secret put AUTHENTIK_CLIENT_SECRET
-npx wrangler secret put ADMIN_EMAILS
+npx wrangler secret put ADMIN_SUBS
 
 # 4. Deploy
 npm run deploy
@@ -76,7 +76,9 @@ Domains & Routes) or with a `routes` entry in `wrangler.jsonc`:
   * `AUTHENTIK_URL` - Your Authentik instance URL
   * `AUTHENTIK_CLIENT_ID` - OAuth client ID from Authentik
   * `AUTHENTIK_CLIENT_SECRET` - OAuth client secret from Authentik
-  * `ADMIN_EMAILS` - Comma-separated list of email addresses allowed to open `/settings`
+  * `ADMIN_SUBS` - Comma-separated list of Authentik user ids (the OAuth `sub` claim) allowed to open
+    `/settings`. After someone has logged in once, their id is the `uid` column of the `users` table:
+    `npx wrangler d1 execute linky --remote --command "SELECT uid FROM users WHERE email = '...'"`
 
 ### Rate limits
 

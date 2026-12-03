@@ -85,9 +85,13 @@ const requireLogin: MiddlewareHandler<AppEnv> = async (c, next) => {
 };
 
 const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const admins = c.env.ADMIN_EMAILS.split(",").map((e) => e.trim());
-  const email = c.get("user")?.email;
-  if (!email || !admins.includes(email)) return c.body(null, 403);
+  // Admins are identified by their Authentik subject id, never by email: an
+  // email is only what the identity provider reported at first login.
+  const admins = c.env.ADMIN_SUBS.split(",")
+    .map((s) => s.trim())
+    .filter((s) => s !== "");
+  const user = c.get("user");
+  if (!user || user.provider !== "authentik" || !user.uid || !admins.includes(user.uid)) return c.body(null, 403);
   await next();
 };
 
